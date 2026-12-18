@@ -1,0 +1,76 @@
+from app.core.llm_client import LLMError
+
+REQUEST = {
+    "business_name": "Urban Brew Cafe",
+    "description": "Cafe serving coffee, desserts and breakfast",
+    "audience": "Students and young professionals",
+    "platform": "Instagram",
+    "goal": "Increase local awareness",
+    "start_date": "2026-12-20",
+    "days": 14,
+    "posts_per_week": 5,
+    "tone": "Friendly",
+}
+
+GOOD_ANSWER = {"entries": [
+    {"date": "2026-12-20", "content_idea": "Meet our new cold coffee", "format": "Reel",
+     "objective": "Awareness", "cta": "Visit us this week"},
+    {"date": "2026-12-22", "content_idea": "Behind the scenes", "format": "Carousel",
+     "objective": "Build trust", "cta": "Save this post"},
+]}
+
+
+def fake_gemini(answer):
+    return lambda prompt: answer
+
+
+def test_generate_and_save(client, monkeypatch):
+    monkeypatch.setattr("app.modules.content_calendar.service.ask_gemini_json", fake_gemini(GOOD_ANSWER))
+    response = client.post("/api/calendar/generate", json=REQUEST)
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body["entries"]) == 2
+
+    # the result must be in history
+    history = client.get("/api/history/calendars").json()
+    assert any(item["id"] == body["id"] for item in history)
+
+
+def test_edit_saved_calendar(client, monkeypatch):
+    monkeypatch.setattr("app.modules.content_calendar.service.ask_gemini_json", fake_gemini(GOOD_ANSWER))
+    calendar_id = client.post("/api/calendar/generate", json=REQUEST).json()["id"]
+    edited = [dict(GOOD_ANSWER["entries"][0], content_idea="My edited idea")]
+    assert client.put(f"/api/calendar/{calendar_id}", json={"entries": edited}).status_code == 200
+    history = client.get("/api/history/calendars").json()
+    saved = next(item for item in history if item["id"] == calendar_id)
+    assert saved["entries"][0]["content_idea"] == "My edited idea"
+
+
+def test_empty_business_name_is_rejected(client):
+    bad = dict(REQUEST, business_name="")
+    assert client.post("/api/calendar/generate", json=bad).status_code == 422
+
+
+def test_too_many_days_is_rejected(client):
+    bad = dict(REQUEST, days=100)
+    assert client.post("/api/calendar/generate", json=bad).status_code == 422
+
+
+def test_gemini_failure_gives_clear_message(client, monkeypatch):
+    def broken(prompt):
+        raise LLMError("Could not get an answer from Gemini.")
+    monkeypatch.setattr("app.modules.content_calendar.service.ask_gemini_json", broken)
+    response = client.post("/api/calendar/generate", json=REQUEST)
+    assert response.status_code == 502
+    assert "Gemini" in response.json()["detail"]
+
+
+def test_malformed_gemini_answer(client, monkeypatch):
+    bad_answer = {"entries": [{"date": "2026-12-20"}]}  # fields are missing
+    monkeypatch.setattr("app.modules.content_calendar.service.ask_gemini_json", fake_gemini(bad_answer))
+    assert client.post("/api/calendar/generate", json=REQUEST).status_code == 502
+
+
+def test_not_json_object_answer(client, monkeypatch):
+    monkeypatch.setattr("app.modules.content_calendar.service.ask_gemini_json", fake_gemini("just text"))
+    assert client.post("/api/calendar/generate", json=REQUEST).status_code == 502

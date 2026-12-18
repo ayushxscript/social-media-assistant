@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+pydantic
+python-multipart
+pandas
+scikit-learn
+joblib
+sqlalchemy
+streamlit
+google-genai
+python-dotenv
+requests
+pytest
+httpx

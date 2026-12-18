@@ -1,0 +1,64 @@
+from app.core.llm_client import LLMError
+
+REQUEST = {
+    "business_name": "Urban Brew Cafe",
+    "business_details": "Cafe in Jaipur",
+    "platform": "Instagram",
+    "topic": "New hazelnut cold coffee",
+    "audience": "College students",
+    "tone": "Friendly",
+    "goal": "Encourage visits",
+    "keywords": "hazelnut, cold coffee",
+    "variations": 2,
+}
+
+GOOD_ANSWER = {"drafts": [
+    {"caption": "Your coffee break just got cooler.", "hashtags": ["JaipurCafe", "#ColdCoffee"], "cta": "Visit us today"},
+    {"caption": "Meet our hazelnut cold coffee.", "hashtags": ["#CoffeeLovers"], "cta": "Come and try it"},
+]}
+
+
+def test_generate_captions(client, monkeypatch):
+    monkeypatch.setattr("app.modules.caption_generator.service.ask_gemini_json", lambda p: GOOD_ANSWER)
+    response = client.post("/api/captions/generate", json=REQUEST)
+    assert response.status_code == 200
+    drafts = response.json()["drafts"]
+    assert len(drafts) == 2
+    # hashtags are cleaned so they all start with #
+    assert all(tag.startswith("#") for tag in drafts[0]["hashtags"])
+
+
+def test_edit_and_approve_caption(client, monkeypatch):
+    monkeypatch.setattr("app.modules.caption_generator.service.ask_gemini_json", lambda p: GOOD_ANSWER)
+    draft = client.post("/api/captions/generate", json=REQUEST).json()["drafts"][0]
+    change = {"caption": "My edited caption", "hashtags": ["#Edited"], "cta": "Come visit", "status": "approved"}
+    assert client.put(f"/api/captions/{draft['id']}", json=change).status_code == 200
+    saved = next(c for c in client.get("/api/history/captions").json() if c["id"] == draft["id"])
+    assert saved["caption"] == "My edited caption"
+    assert saved["status"] == "approved"
+
+
+def test_missing_topic_is_rejected(client):
+    assert client.post("/api/captions/generate", json=dict(REQUEST, topic="")).status_code == 422
+
+
+def test_too_many_variations_is_rejected(client):
+    assert client.post("/api/captions/generate", json=dict(REQUEST, variations=20)).status_code == 422
+
+
+def test_gemini_failure(client, monkeypatch):
+    def broken(prompt):
+        raise LLMError("Could not get an answer from Gemini.")
+    monkeypatch.setattr("app.modules.caption_generator.service.ask_gemini_json", broken)
+    assert client.post("/api/captions/generate", json=REQUEST).status_code == 502
+
+
+def test_malformed_answer(client, monkeypatch):
+    monkeypatch.setattr("app.modules.caption_generator.service.ask_gemini_json",
+                        lambda p: {"drafts": [{"caption": "Hi"}]})
+    assert client.post("/api/captions/generate", json=REQUEST).status_code == 502
+
+
+def test_update_unknown_caption(client):
+    change = {"caption": "text here", "hashtags": ["#a"], "cta": "go now", "status": "approved"}
+    assert client.put("/api/captions/999999", json=change).status_code == 404
