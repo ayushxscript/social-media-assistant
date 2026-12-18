@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Social Media Marketing Assistant</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <h1>📣 AI Social Media Assistant</h1>
+    <p>Plan posts, write captions and understand comments. It only gives suggestions and never posts online.</p>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="calendar">📅 Content Calendar</button>
+  <button class="tab" data-tab="captions">✍️ Caption Generator</button>
+  <button class="tab" data-tab="sentiment">💬 Sentiment Analysis</button>
+  <button class="tab" data-tab="history">🕘 History</button>
+</nav>
+
+<main>
+
+  <!-- Content Calendar -->
+  <section id="calendar" class="panel active">
+    <h2>Content Calendar Generator</h2>
+    <p class="hint">Enter your business details and get a day-by-day posting plan.</p>
+    <div class="grid">
+      <div>
+        <label for="c_name">Business name</label>
+        <input id="c_name" placeholder="Fresh Bites Cafe">
+        <label for="c_type">Business type</label>
+        <input id="c_type" placeholder="Cafe">
+        <label for="c_aud">Target audience</label>
+        <input id="c_aud" placeholder="College students">
+        <label for="c_plat">Platform</label>
+        <select id="c_plat">
+          <option>Instagram</option><option>Facebook</option><option>LinkedIn</option>
+          <option>X (Twitter)</option><option>YouTube</option>
+        </select>
+      </div>
+      <div>
+        <label for="c_goal">Goal</label>
+        <select id="c_goal">
+          <option>Increase footfall</option><option>Brand awareness</option>
+          <option>Increase sales</option><option>Grow followers</option><option>Launch a product</option>
+        </select>
+        <label for="c_start">Start date</label>
+        <input id="c_start" type="date">
+        <label for="c_end">End date</label>
+        <input id="c_end" type="date">
+        <label for="c_ppw">Posts per week (1 to 14)</label>
+        <input id="c_ppw" type="number" min="1" max="14" value="3">
+      </div>
+    </div>
+    <button class="btn" id="btnCalendar">Generate calendar</button>
+    <div id="calOut"></div>
+  </section>
+
+  <!-- Caption Generator -->
+  <section id="captions" class="panel">
+    <h2>Caption and Hashtag Generator</h2>
+    <p class="hint">Pick a topic and a tone. Get caption options with hashtags.</p>
+    <label for="p_name">Business name</label>
+    <input id="p_name" placeholder="Fresh Bites Cafe">
+    <label for="p_topic">Post topic</label>
+    <input id="p_topic" placeholder="New winter menu">
+    <div class="grid">
+      <div>
+        <label for="p_plat">Platform</label>
+        <select id="p_plat">
+          <option>Instagram</option><option>Facebook</option><option>LinkedIn</option>
+          <option>X (Twitter)</option><option>YouTube</option>
+        </select>
+      </div>
+      <div>
+        <label for="p_tone">Tone</label>
+        <select id="p_tone">
+          <option>Friendly</option><option>Professional</option><option>Funny</option>
+          <option>Inspirational</option><option>Urgent</option>
+        </select>
+      </div>
+    </div>
+    <label for="p_num">Number of options (1 to 5)</label>
+    <input id="p_num" type="number" min="1" max="5" value="3">
+    <button class="btn" id="btnCaptions">Generate captions</button>
+    <div id="capOut"></div>
+  </section>
+
+  <!-- Sentiment Analysis -->
+  <section id="sentiment" class="panel">
+    <h2>Sentiment Analysis</h2>
+    <p class="hint">Paste comments (one per line) or load a CSV file. Each comment is labelled Positive, Negative or Neutral.</p>
+    <label for="s_text">Comments</label>
+    <textarea id="s_text" rows="8" placeholder="Loved the new menu!&#10;Worst service ever&#10;The cafe opens at 9 am."></textarea>
+    <label for="s_file">Or load a CSV file (uses the "comment" column, or the first column)</label>
+    <input id="s_file" type="file" accept=".csv">
+    <button class="btn" id="btnSentiment">Analyze comments</button>
+    <div id="senOut"></div>
+  </section>
+
+  <!-- History -->
+  <section id="history" class="panel">
+    <h2>History</h2>
+    <p class="hint">Everything you generated is saved here, newest first.</p>
+    <div id="hisOut"></div>
+  </section>
+
+</main>
+
+<footer>Gemini can make mistakes. A person should review every suggestion before posting.</footer>
+
+<script src="/static/script.js"></script>
+</body>
+</html>
